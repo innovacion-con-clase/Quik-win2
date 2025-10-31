@@ -1,0 +1,819 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Priorización Quick Wins TED</title>
+    <!-- Carga de Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        /* Estilos personalizados para el gráfico SVG */
+        .svg-container {
+            width: 100%;
+            height: 450px;
+            max-width: 900px;
+            margin: 0 auto;
+        }
+        .quadrant-label {
+            font-size: 10px;
+            fill: #9CA3AF; /* gray-400 */
+            font-weight: 700;
+        }
+    </style>
+</head>
+<body class="bg-gray-900 font-sans antialiased">
+
+    <!-- Modal de Bienvenida (Se renderiza dinámicamente) -->
+    <div id="welcome-modal-container"></div>
+    
+    <!-- Contenedor principal de la aplicación -->
+    <div id="app-container" class="min-h-screen p-4 md:p-8 flex flex-col items-center hidden">
+        <header class="w-full max-w-7xl mb-8 flex justify-between items-center border-b border-indigo-600 pb-4">
+            <h1 class="text-3xl md:text-4xl font-extrabold text-transparent bg-clip-text bg-gradient-to-r from-indigo-400 to-cyan-400">
+                Priorización Quick Wins ⚡
+            </h1>
+            <div class="flex items-center text-sm text-gray-300 bg-gray-800 p-2 rounded-full shadow-md">
+                <!-- Icono de Usuario (Inline SVG) -->
+                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-4 h-4 mr-2 text-indigo-400"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
+                <span id="user-name-display" class="font-medium">Cargando...</span>
+            </div>
+        </header>
+
+        <main class="w-full max-w-7xl space-y-8">
+            <!-- Loader inicial -->
+            <div id="loader" class="flex items-center justify-center p-8">
+                <div class="animate-spin rounded-full h-8 w-8 border-t-2 border-b-2 border-indigo-500"></div>
+                <span class="ml-3 text-indigo-300">Cargando datos en tiempo real...</span>
+            </div>
+
+            <div id="dashboard-content" class="space-y-8 hidden">
+                <!-- GRÁFICO DE BURBUJAS (MATRIZ IMPACTO-ESFUERZO) -->
+                <div class="bg-gray-800 p-6 rounded-xl shadow-2xl border border-gray-700/50">
+                    <h2 class="text-2xl font-semibold text-white mb-4">Matriz de Priorización (Tiempo Real)</h2>
+                    <p class="text-gray-400 mb-6">
+                        El tamaño de la burbuja refleja el **Impacto Promedio** esperado. Posición: Impacto (Y) vs. Esfuerzo (X).
+                    </p>
+                    
+                    <div id="matrix-chart" class="svg-container">
+                        <!-- El SVG se renderiza aquí por JS -->
+                    </div>
+
+                    <!-- Leyenda -->
+                    <div id="chart-legend" class="mt-4 flex flex-wrap gap-4 justify-center text-sm">
+                        <!-- La leyenda se renderiza aquí por JS -->
+                    </div>
+                </div>
+
+                <!-- DASHBOARD DE PROYECTOS Y PRIORIZACIÓN -->
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+                    <!-- Columna 1: Formulario y Acciones -->
+                    <div class="lg:col-span-1 space-y-6">
+                        <!-- Formulario de Nuevo Proyecto -->
+                        <div id="new-project-form" class="bg-gray-800 p-6 rounded-xl shadow-lg border border-indigo-600/50">
+                            <h3 class="text-xl font-semibold text-white mb-4 flex items-center">
+                                <!-- Icono Plus -->
+                                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-5 h-5 mr-2 text-indigo-400"><path d="M12 5v14"></path><path d="M5 12h14"></path></svg>
+                                Agregar Nueva Iniciativa
+                            </h3>
+                            <form id="project-form" class="space-y-4">
+                                <input id="project-name" type="text" placeholder="Nombre de la Iniciativa" class="w-full p-3 rounded-lg bg-gray-700 text-white placeholder-gray-400 border border-gray-600 focus:ring-indigo-500 focus:border-indigo-500" required>
+                                <textarea id="project-description" placeholder="Descripción detallada" class="w-full p-3 rounded-lg bg-gray-700 text-white placeholder-gray-400 border border-gray-600 focus:ring-indigo-500 focus:border-indigo-500 h-24 resize-none" required></textarea>
+                                <button type="submit" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-3 rounded-lg transition duration-300 shadow-lg shadow-indigo-500/50">
+                                    Añadir a la Matriz
+                                </button>
+                            </form>
+                        </div>
+
+                        <!-- Resumen de Top 5 -->
+                        <div class="bg-gray-800 p-6 rounded-xl shadow-lg border border-gray-700/50">
+                            <h3 class="text-xl font-semibold text-white mb-4 flex items-center">
+                                <!-- Icono Zap -->
+                                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-5 h-5 mr-2 text-yellow-400"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon></svg>
+                                Top 5 Proyectos a Priorizar
+                            </h3>
+                            <ol id="top-projects-list" class="space-y-3 list-decimal list-inside">
+                                <!-- La lista se renderiza aquí por JS -->
+                            </ol>
+                        </div>
+
+                        <!-- Botón de Exportación (abre la modal) -->
+                        <button id="export-button" class="w-full bg-green-700 hover:bg-green-800 text-white font-bold py-3 rounded-lg transition duration-300 flex items-center justify-center shadow-lg shadow-green-700/50">
+                            <!-- Icono Download -->
+                            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-5 h-5 mr-2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" x2="12" y1="15" y2="3"></line></svg>
+                            Exportar Resultados
+                        </button>
+                    </div>
+
+                    <!-- Columna 2 & 3: Listado de Proyectos (Tarjetas) -->
+                    <div class="lg:col-span-2 space-y-6">
+                        <h2 class="text-2xl font-semibold text-white">Todas las Iniciativas (<span id="project-count">0</span>)</h2>
+                        <div id="projects-list" class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                            <!-- Las tarjetas de proyecto se renderizan aquí por JS -->
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Contenedor para Modal de Exportación -->
+            <div id="export-modal-container"></div>
+        </main>
+    </div>
+
+    <!-- Firebase y Lógica de Aplicación -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.3/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.3/firebase-auth.js";
+        import { getFirestore, doc, setDoc, onSnapshot, collection, query, writeBatch } from "https://www.gstatic.com/firebasejs/10.12.3/firebase-firestore.js";
+
+        // =================================================================
+        // 1. CONFIGURACIÓN DE FIREBASE (Ajustada según solicitud del usuario)
+        // =================================================================
+        const firebaseConfig = {
+            apiKey: "AIzaSyCSfMKiwuImSZ26_yhz-URQxRferXgb2yo",
+            authDomain: "quik2-7f0b9.firebaseapp.com",
+            projectId: "quik2-7f0b9",
+            storageBucket: "quik2-7f0b9.firebasestorage.app",
+            messagingSenderId: "1070840216009",
+            appId: "1:1070840216009:web:bf900534c055b94a2fd018",
+            measurementId: "G-K9LXMWXJRQ"
+        };
+
+        // Variables globales proporcionadas por el entorno (simuladas aquí)
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
+        const initialAuthToken = typeof __initial_auth_token !== 'undefined' ? __initial_auth_token : null;
+        
+        let db = null;
+        let auth = null;
+        let currentUserId = null;
+        let currentUserName = null;
+
+        let projectsData = []; // Almacena los proyectos crudos de Firestore
+        let processedProjects = []; // Proyectos con métricas calculadas
+
+        // =================================================================
+        // 2. CONSTANTES Y CONFIGURACIÓN DE LA MATRIZ
+        // =================================================================
+        const QUADRANTS = {
+            QUICK_WINS: { color: '#10B981', label: 'Quick Wins (Ganancias Rápidas)', effortMax: 3.5, impactMin: 3.5, iconSvg: '<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon></svg>' },
+            MAJOR_PROJECTS: { color: '#3B82F6', label: 'Proyectos Principales', effortMin: 3.5, impactMin: 3.5, iconSvg: '<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 17 13.5 8.5 8.5 13.5 2 7"></polyline><polyline points="16 17 22 17 22 11"></polyline></svg>' },
+            MINOR_TASKS: { color: '#FCD34D', label: 'Tareas Menores', effortMax: 3.5, impactMax: 3.5, iconSvg: '<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>' },
+            DISCARD: { color: '#EF4444', label: 'Descartar/Reevaluar', effortMin: 3.5, impactMax: 3.5, iconSvg: '<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>' },
+            UNSCORED: { color: '#6B7280', label: 'Sin Calificar', effortMin: 0, impactMin: 0, iconSvg: '<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0Z"></path><line x1="12" x2="12" y1="9" y2="13"></line><line x1="12" x2="12.01" y1="17" y2="17"></line></svg>' }
+        };
+
+        const MATRIX_SIZE = 500; // Tamaño del SVG
+
+        // =================================================================
+        // 3. DATOS INICIALES (Draft basado en el documento)
+        // =================================================================
+        const INITIAL_PROJECTS_DRAFT = [
+            { name: 'App Móvil Centralizada (Universo de Servicios)', description: 'Creación de una aplicación central para transacciones y acceso a todos los servicios (similar a Confama).', id: 'app-central', creatorId: 'system' },
+            { name: 'Agentes Autónomos con IA (OpenAI)', description: 'Implementación de IA para agentes autónomos que optimizan procesos y reducen carga operativa (Requiere licencias/pago por consumo).', id: 'ia-agentes', creatorId: 'system' },
+            { name: 'Motor de Sugerencias con IA', description: 'Uso de IA para detectar servicios consumidos y sugerir otros (Implementación inicial en Tienda o Crédito Digital).', id: 'ia-sugerencias', creatorId: 'system' },
+            { name: 'Punto Físico Interactivo (Edificio El Obrero)', description: 'Creación de un salón interactivo con RV y pantallas para mostrar servicios y permitir la compra directa.', id: 'punto-fisico', creatorId: 'system' },
+            { name: 'Recorridos Virtuales y Compra Directa', description: 'Ofrecer tours virtuales de servicios (turismo, vivienda) y permitir la compra inmediata, con potencial ingreso por constructoras.', id: 'rv-compra', creatorId: 'system' },
+            { name: 'Atención Front Desk Automatizada con IA', description: 'Implementar pantalla táctil con IA en entradas de centros para responder preguntas frecuentes y guiar usuarios (tipo "Sam").', id: 'front-desk-ia', creatorId: 'system' },
+            { name: 'Autenticación Centralizada y Calidad de Dato', description: 'Centralizar autenticación institucional e integrar con APIs (e.g., Registraduría) para dato real, limpio y único.', id: 'calidad-datos', creatorId: 'system' },
+            { name: 'Chatbot de Inteligencia Emocional ("Ayúdate")', description: 'Chatbot para colaboradores (luego afiliados) que ofrece pautas de autorregulación y detecta emociones graves.', id: 'chatbot-emocional', creatorId: 'system' },
+            { name: 'Simplificación Procesos y Cero Papel', description: 'Establecer "momento cero" solo para datos digitales limpios, reorganizar procesos y cambiar cultura organizacional.', id: 'cero-papel', creatorId: 'system' },
+        ];
+
+        // =================================================================
+        // 4. LÓGICA DE CÁLCULO DE PROYECTOS
+        // =================================================================
+        const calculateProjectMetrics = (project) => {
+            const ratings = project.ratings || {};
+            const participantsCount = Object.keys(ratings).length;
+
+            let totalImpact = 0;
+            let totalEffort = 0;
+
+            Object.values(ratings).forEach(r => {
+                totalImpact += r.impact || 0;
+                totalEffort += r.effort || 0;
+            });
+
+            const avgImpact = participantsCount > 0 ? totalImpact / participantsCount : 3;
+            const avgEffort = participantsCount > 0 ? totalEffort / participantsCount : 3;
+            const priorityScore = avgImpact - avgEffort;
+
+            let quadrant = QUADRANTS.UNSCORED.label;
+            if (participantsCount > 0) {
+                if (avgImpact >= QUADRANTS.QUICK_WINS.impactMin && avgEffort < QUADRANTS.QUICK_WINS.effortMax) {
+                    quadrant = QUADRANTS.QUICK_WINS.label;
+                } else if (avgImpact >= QUADRANTS.MAJOR_PROJECTS.impactMin && avgEffort >= QUADRANTS.MAJOR_PROJECTS.effortMin) {
+                    quadrant = QUADRANTS.MAJOR_PROJECTS.label;
+                } else if (avgImpact < QUADRANTS.MINOR_TASKS.impactMax && avgEffort < QUADRANTS.MINOR_TASKS.effortMax) {
+                    quadrant = QUADRANTS.MINOR_TASKS.label;
+                } else if (avgImpact < QUADRANTS.DISCARD.impactMax && avgEffort >= QUADRANTS.DISCARD.effortMin) {
+                    quadrant = QUADRANTS.DISCARD.label;
+                }
+            } else {
+                quadrant = QUADRANTS.UNSCORED.label;
+            }
+            
+            const quadrantKey = Object.keys(QUADRANTS).find(key => QUADRANTS[key].label === quadrant);
+            const quadrantInfo = QUADRANTS[quadrantKey] || QUADRANTS.UNSCORED;
+
+            return {
+                ...project,
+                avgImpact,
+                avgEffort,
+                priorityScore,
+                participantsCount,
+                quadrant,
+                quadrantInfo,
+            };
+        };
+
+        // =================================================================
+        // 5. FIREBASE Y AUTENTICACIÓN
+        // =================================================================
+
+        const initializeFirebase = async () => {
+            try {
+                const app = initializeApp(firebaseConfig);
+                db = getFirestore(app);
+                auth = getAuth(app);
+            } catch (e) {
+                console.error("Error al inicializar Firebase:", e);
+                displayError(`Error al iniciar la aplicación: ${e.message}`);
+                return;
+            }
+
+            // 1. Manejar autenticación
+            let user = auth.currentUser;
+            
+            if (!user && initialAuthToken) {
+                try {
+                    const userCredential = await signInWithCustomToken(auth, initialAuthToken);
+                    user = userCredential.user;
+                } catch (e) {
+                    console.warn("Advertencia: Fallo al autenticar con token personalizado. Recurriendo a inicio de sesión anónimo.", e.message);
+                }
+            }
+            
+            if (!user) {
+                try {
+                    const userCredential = await signInAnonymously(auth);
+                    user = userCredential.user;
+                } catch (anonError) {
+                    displayError(`Error crítico de autenticación: ${anonError.message}`);
+                    return;
+                }
+            }
+
+            currentUserId = auth.currentUser?.uid || 'anon-user';
+            
+            // 2. Cargar nombre de usuario
+            const savedName = localStorage.getItem(`userName_${currentUserId}`);
+            if (savedName) {
+                currentUserName = savedName;
+                document.getElementById('user-name-display').textContent = currentUserName;
+                document.getElementById('app-container').classList.remove('hidden');
+                document.getElementById('loader').classList.add('hidden');
+                document.getElementById('dashboard-content').classList.remove('hidden');
+                startFirestoreListener();
+            } else {
+                renderWelcomeModal(); // Mostrar modal para obtener el nombre
+            }
+        };
+
+        const handleNameSubmit = (name) => {
+            currentUserName = name;
+            localStorage.setItem(`userName_${currentUserId}`, name);
+            document.getElementById('welcome-modal-container').innerHTML = ''; // Cerrar modal
+            document.getElementById('user-name-display').textContent = currentUserName;
+            document.getElementById('app-container').classList.remove('hidden');
+            document.getElementById('loader').classList.add('hidden');
+            document.getElementById('dashboard-content').classList.remove('hidden');
+            startFirestoreListener(); // Iniciar listener después de obtener el nombre
+        };
+
+        // =================================================================
+        // 6. MANEJO DE DATOS Y EVENTOS DE FIREBASE
+        // =================================================================
+
+        const startFirestoreListener = () => {
+            if (!db) return;
+
+            const projectsColRef = collection(db, `artifacts/${appId}/public/data/projects`);
+            const q = query(projectsColRef);
+
+            onSnapshot(q, (snapshot) => {
+                const isInitialLoad = projectsData.length === 0;
+
+                // Lógica de carga inicial del Draft si la colección está vacía
+                if (snapshot.empty && isInitialLoad) {
+                    if (!localStorage.getItem('initialLoadDone')) {
+                        console.log("Colección vacía. Cargando proyectos iniciales de draft.");
+                        const batch = writeBatch(db);
+                        INITIAL_PROJECTS_DRAFT.forEach(project => {
+                            const projectDocRef = doc(projectsColRef, project.id);
+                            batch.set(projectDocRef, project);
+                        });
+                        batch.commit().then(() => {
+                            console.log("Proyectos iniciales cargados.");
+                            localStorage.setItem('initialLoadDone', 'true');
+                        }).catch(console.error);
+                    }
+                }
+
+                projectsData = snapshot.docs.map(doc => ({
+                    id: doc.id,
+                    ...doc.data()
+                }));
+                
+                // Recalcular métricas y re-renderizar todo
+                updateDashboard();
+
+            }, (dbError) => {
+                console.error("Error al escuchar cambios en Firestore:", dbError);
+                displayError(`Error de sincronización: ${dbError.message}`);
+            });
+        };
+
+        const handleRate = async (projectId, ratingData) => {
+            if (!db || !currentUserId || !currentUserName) return;
+
+            const projectDocRef = doc(db, `artifacts/${appId}/public/data/projects/${projectId}`);
+
+            try {
+                // Asegurar que el objeto de ratings se envíe anidado correctamente
+                await setDoc(projectDocRef, {
+                    ratings: {
+                        [currentUserId]: {
+                            ...ratingData,
+                            userName: currentUserName, // Asegurar que el nombre se envíe
+                        }
+                    }
+                }, { merge: true });
+                
+                // OPTIMIZACIÓN VISUAL: Actualizar inmediatamente la tarjeta en el DOM
+                const projectElement = document.querySelector(`.rate-button[data-project-id="${projectId}"]`).closest('[data-project-id]');
+                if (projectElement) {
+                    updateCardButtonState(projectElement, ratingData);
+                }
+            } catch (e) {
+                console.error("Error al enviar calificación:", e);
+            }
+        };
+        
+        const handleCreateProject = async (newProject) => {
+            if (!db) return;
+            const projectDocRef = doc(db, `artifacts/${appId}/public/data/projects/${newProject.id}`);
+            try {
+                await setDoc(projectDocRef, newProject);
+                document.getElementById('project-form').reset();
+            } catch (e) {
+                console.error("Error al crear proyecto:", e);
+            }
+        };
+
+
+        // =================================================================
+        // 7. RENDERIZADO DE VISTAS (DOM MANIPULATION)
+        // =================================================================
+
+        // Función auxiliar para actualizar las clases de los botones de forma inmediata
+        const updateCardButtonState = (cardElement, newRating) => {
+            const ratingsContainer = cardElement.querySelector('.space-y-4.pt-4');
+            if (!ratingsContainer) return;
+
+            ['impact', 'effort'].forEach(type => {
+                const value = newRating[type];
+                const isImpact = type === 'impact';
+                const buttonSelector = `.rate-button[data-type="${type}"]`;
+                
+                const labelElement = cardElement.querySelector(`label[data-type="${type}"]`);
+
+                ratingsContainer.querySelectorAll(buttonSelector).forEach(button => {
+                    const buttonValue = parseInt(button.dataset.value);
+                    
+                    // 1. Remueve y añade clases de color
+                    button.classList.remove('bg-green-600', 'text-white', 'bg-red-600');
+                    button.classList.add('bg-gray-700', 'text-gray-400', 'hover:bg-gray-600');
+
+                    if (buttonValue <= value) {
+                        button.classList.remove('bg-gray-700', 'text-gray-400', 'hover:bg-gray-600');
+                        if (isImpact) {
+                            button.classList.add('bg-green-600', 'text-white');
+                        } else {
+                            button.classList.add('bg-red-600', 'text-white');
+                        }
+                    }
+                });
+                
+                // 2. Actualizar el texto del label
+                const labelTextElement = cardElement.querySelector(`label[data-type="${type}"]`);
+                if (labelTextElement) {
+                     labelTextElement.textContent = `${type === 'impact' ? 'Impacto' : 'Esfuerzo'} (${value}/5)`;
+                }
+            });
+        };
+        
+        // Polyfill simple para 'closest'
+        if (!Element.prototype.matches) {
+            Element.prototype.matches = Element.prototype.msMatchesSelector || Element.prototype.webkitMatchesSelector;
+        }
+
+        if (!Element.prototype.closest) {
+            Element.prototype.closest = function(s) {
+                var el = this;
+                do {
+                    if (el.matches(s)) return el;
+                    el = el.parentElement || el.parentNode;
+                } while (el !== null && el.nodeType === 1);
+                return null;
+            };
+        }
+        
+        // NO necesario polyfill para :contains. Lo simplificamos en createProjectCardHTML.
+
+
+        const updateDashboard = () => {
+            // 1. Recalcular métricas
+            processedProjects = projectsData
+                .map(calculateProjectMetrics)
+                .sort((a, b) => b.priorityScore - a.priorityScore);
+
+            // 2. Renderizar Proyectos, Top 5 y Gráfico
+            renderProjectCards();
+            renderTopProjects();
+            renderMatrixChart();
+            renderLegend();
+
+            // 3. Actualizar contador
+            document.getElementById('project-count').textContent = processedProjects.length;
+        };
+        
+        const renderWelcomeModal = () => {
+            const container = document.getElementById('welcome-modal-container');
+            container.innerHTML = `
+                <div class="fixed inset-0 z-50 flex items-center justify-center bg-gray-900 bg-opacity-90 backdrop-blur-sm">
+                    <div class="bg-gray-800 p-8 rounded-xl shadow-2xl max-w-md w-full border border-indigo-600/50 transform transition-all duration-300 scale-100">
+                        <h2 class="text-3xl font-extrabold text-indigo-400 mb-4 flex flex-col items-center justify-center text-center">
+                            <!-- Icono Send -->
+                            <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-8 h-8 mr-3"><path d="m22 2-7 20-4-9-9-4 20-7Z"></path><path d="M15 15l-4-4"></path></svg>
+                            <span>TED Te da la Bienvenida a la Priorización Colaborativa</span>
+                        </h2>
+                        <p class="text-gray-300 mb-6 text-justify">
+                            Antes de comenzar a evaluar las iniciativas, por favor, ingresa tu nombre. Este dato es esencial para el proceso: nos permitirá asociar tus calificaciones de Impacto y Esfuerzo a tu persona, facilitando la colaboración en tiempo real y asegurando que cada participante tenga voz en la matriz Quick Wins. ¡Gracias por tu aporte!
+                        </p>
+
+                        <form id="welcome-form" class="flex flex-col space-y-4">
+                            <input id="welcome-name-input" type="text" placeholder="Ingresa tu nombre completo o alias" class="w-full p-3 rounded-lg bg-gray-700 text-white placeholder-gray-400 border border-gray-600 focus:ring-indigo-500 focus:border-indigo-500 transition duration-150" required>
+                            <button type="submit" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-3 px-4 rounded-lg transition duration-300 shadow-lg shadow-indigo-500/50">
+                                Comenzar Evaluación
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            `;
+            // Añadir listener al formulario de bienvenida
+            document.getElementById('welcome-form').addEventListener('submit', (e) => {
+                e.preventDefault();
+                const name = document.getElementById('welcome-name-input').value;
+                if (name.trim()) {
+                    handleNameSubmit(name.trim());
+                }
+            });
+        };
+
+
+        const createProjectCardHTML = (project) => {
+            const myRating = project.ratings?.[currentUserId] || { effort: 0, impact: 0 };
+            const ratingScale = [1, 2, 3, 4, 5];
+            const QuadrantInfo = project.quadrantInfo;
+
+            let ratingButtons = '';
+            
+            // Generación de botones de calificación
+            ['Esfuerzo', 'Impacto'].forEach(type => {
+                const typeKey = type.toLowerCase();
+                let buttonsHtml = ratingScale.map(value => `
+                    <button
+                        data-type="${typeKey}"
+                        data-value="${value}"
+                        data-project-id="${project.id}"
+                        class="rate-button w-1/5 py-2 text-sm font-bold rounded-md transition duration-200 ${
+                            myRating[typeKey] >= value
+                            ? type === 'Impacto' ? 'bg-green-600 text-white' : 'bg-red-600 text-white'
+                            : 'bg-gray-700 text-gray-400 hover:bg-gray-600'
+                        } ${!currentUserName ? 'opacity-50 cursor-not-allowed' : ''}"
+                        ${!currentUserName ? 'disabled' : ''}
+                        title="${!currentUserName ? 'Ingresa tu nombre para calificar' : `Calificar ${type} con ${value}`}"
+                    >
+                        ${value}
+                    </button>
+                `).join('');
+
+                ratingButtons += `
+                    <div class="flex flex-col">
+                        <label data-type="${typeKey}" class="text-sm font-medium text-gray-300 mb-1">${type} (${myRating[typeKey]}/5)</label>
+                        <div class="flex justify-between space-x-1">${buttonsHtml}</div>
+                    </div>
+                `;
+            });
+
+            // Tarjeta completa
+            return `
+                <div class="bg-gray-800 p-6 rounded-xl shadow-lg hover:shadow-indigo-500/30 transition duration-300 border border-gray-700 flex flex-col justify-between" data-project-id="${project.id}">
+                    <div>
+                        <h3 class="text-xl font-semibold text-indigo-400 mb-2">${project.name}</h3>
+                        <p class="text-sm text-gray-400 mb-4 line-clamp-3">${project.description}</p>
+
+                        <div class="flex items-center text-sm text-gray-400 mb-4">
+                            <span style="color: ${QuadrantInfo.color};" class="w-4 h-4 mr-2">${QuadrantInfo.iconSvg}</span>
+                            <span class="font-bold text-sm" style="color: ${QuadrantInfo.color};">
+                                ${project.quadrant}
+                            </span>
+                            <span class="ml-auto flex items-center text-xs text-gray-500">
+                                <!-- Icono Users -->
+                                <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-3 h-3 mr-1"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M22 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>
+                                ${project.participantsCount} ${project.participantsCount === 1 ? 'Voto' : 'Votos'}
+                            </span>
+                        </div>
+                    </div>
+
+                    <div class="space-y-4 pt-4 border-t border-gray-700/50">
+                        ${ratingButtons}
+                    </div>
+                </div>
+            `;
+        };
+
+        const renderProjectCards = () => {
+            const projectsList = document.getElementById('projects-list');
+            projectsList.innerHTML = processedProjects.map(createProjectCardHTML).join('');
+
+            // CRUCIAL: Re-asociar listeners a los nuevos botones de calificación
+            document.querySelectorAll('.rate-button').forEach(button => {
+                button.addEventListener('click', (e) => {
+                    const btn = e.currentTarget;
+                    const projectId = btn.dataset.projectId;
+                    const type = btn.dataset.type;
+                    const value = parseInt(btn.dataset.value);
+
+                    const project = projectsData.find(p => p.id === projectId);
+                    const myRating = project.ratings?.[currentUserId] || { effort: 0, impact: 0 };
+                    
+                    const newRating = {
+                        effort: type === 'effort' ? value : myRating.effort,
+                        impact: type === 'impact' ? value : myRating.impact,
+                    };
+                    handleRate(projectId, newRating);
+                    
+                    // OPTIMIZACIÓN VISUAL: Actualizar inmediatamente el estado del botón
+                    const cardElement = btn.closest('[data-project-id]');
+                    updateCardButtonState(cardElement, newRating);
+                });
+            });
+        };
+
+        const renderTopProjects = () => {
+            const topProjectsList = document.getElementById('top-projects-list');
+            topProjectsList.innerHTML = processedProjects.slice(0, 5).map((p, index) => `
+                <li class="text-gray-300 text-sm p-2 rounded-lg transition duration-150 ${index < 3 ? 'font-bold text-indigo-300' : 'text-gray-300'}">
+                    ${p.name}
+                    <span class="text-xs ml-2 text-indigo-400 font-normal">(${p.quadrant})</span>
+                </li>
+            `).join('');
+        };
+
+        const renderMatrixChart = () => {
+            const container = document.getElementById('matrix-chart');
+            
+            // 1. Crear el SVG principal
+            const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+            svg.setAttribute('viewBox', `0 0 ${MATRIX_SIZE} ${MATRIX_SIZE}`);
+            svg.setAttribute('preserveAspectRatio', 'xMidYMid meet');
+            svg.style.width = '100%';
+            svg.style.height = '100%';
+
+            // Limpiar contenido anterior
+            container.innerHTML = '';
+            container.appendChild(svg);
+            
+            // 2. Fondo y Cuadrantes
+            const half = MATRIX_SIZE / 2;
+            const quadrantsData = [
+                // Quick Wins (Top-Left)
+                { x: 0, y: 0, width: half, height: half, color: QUADRANTS.QUICK_WINS.color, label: QUADRANTS.QUICK_WINS.label },
+                // Major Projects (Top-Right)
+                { x: half, y: 0, width: half, height: half, color: QUADRANTS.MAJOR_PROJECTS.color, label: QUADRANTS.MAJOR_PROJECTS.label },
+                // Discard/Reevaluate (Bottom-Right)
+                { x: half, y: half, width: half, height: half, color: QUADRANTS.DISCARD.color, label: QUADRANTS.DISCARD.label },
+                // Minor Tasks (Bottom-Left)
+                { x: 0, y: half, width: half, height: half, color: QUADRANTS.MINOR_TASKS.color, label: QUADRANTS.MINOR_TASKS.label },
+            ];
+
+            quadrantsData.forEach(q => {
+                // Rectángulo de fondo
+                const rect = document.createElementNS("http://www.w3.org/2000/svg", "rect");
+                rect.setAttribute('x', q.x);
+                rect.setAttribute('y', q.y);
+                rect.setAttribute('width', q.width);
+                rect.setAttribute('height', q.height);
+                rect.setAttribute('fill', q.color);
+                rect.setAttribute('opacity', 0.1);
+                svg.appendChild(rect);
+                
+                // Texto de etiqueta de cuadrante
+                const text = document.createElementNS("http://www.w3.org/2000/svg", "text");
+                text.setAttribute('x', q.x + q.width / 2);
+                text.setAttribute('y', q.y + q.height - 10);
+                text.setAttribute('text-anchor', 'middle');
+                text.textContent = q.label.split('(')[0].trim();
+                text.classList.add('quadrant-label');
+                svg.appendChild(text);
+            });
+            
+            // 3. Líneas de referencia (corte en 3.5)
+            const lineStyle = "stroke-dasharray: 5 5; stroke: #9CA3AF; stroke-width: 1;";
+            // Línea Vertical (Esfuerzo 3.5)
+            const vLine = document.createElementNS("http://www.w3.org/2000/svg", "line");
+            vLine.setAttribute('x1', half);
+            vLine.setAttribute('y1', 0);
+            vLine.setAttribute('x2', half);
+            vLine.setAttribute('y2', MATRIX_SIZE);
+            vLine.setAttribute('style', lineStyle);
+            svg.appendChild(vLine);
+            
+            // Línea Horizontal (Impacto 3.5)
+            const hLine = document.createElementNS("http://www.w3.org/2000/svg", "line");
+            hLine.setAttribute('x1', 0);
+            hLine.setAttribute('y1', half);
+            hLine.setAttribute('x2', MATRIX_SIZE);
+            hLine.setAttribute('y2', half);
+            hLine.setAttribute('style', lineStyle);
+            svg.appendChild(hLine);
+            
+            // 4. Ejes y etiquetas (Simplificado para la matriz)
+            // Eje X Label
+            const xAxisLabel = document.createElementNS("http://www.w3.org/2000/svg", "text");
+            xAxisLabel.setAttribute('x', half);
+            xAxisLabel.setAttribute('y', MATRIX_SIZE + 30);
+            xAxisLabel.setAttribute('text-anchor', 'middle');
+            xAxisLabel.textContent = '← Bajo Esfuerzo | Alto Esfuerzo →';
+            xAxisLabel.setAttribute('fill', '#9CA3AF');
+            svg.appendChild(xAxisLabel);
+
+            // Eje Y Label
+            const yAxisLabel = document.createElementNS("http://www.w3.org/2000/svg", "text");
+            yAxisLabel.setAttribute('x', -half);
+            yAxisLabel.setAttribute('y', -20); // Posición vertical ajustada
+            yAxisLabel.setAttribute('transform', 'rotate(-90)');
+            yAxisLabel.setAttribute('text-anchor', 'middle');
+            yAxisLabel.textContent = 'Alto Impacto ↑ | ↓ Bajo Impacto';
+            yAxisLabel.setAttribute('fill', '#9CA3AF');
+            svg.appendChild(yAxisLabel);
+
+
+            // 5. Mapear Proyectos a Burbujas
+            const scoreToSvg = (score) => ((score - 1) * MATRIX_SIZE) / 4;
+            
+            processedProjects.forEach((project, index) => {
+                // X: Esfuerzo (1=izquierda=0, 5=derecha=500)
+                const cx = scoreToSvg(project.avgEffort);
+                // Y: Impacto (1=abajo=500, 5=arriba=0)
+                const cy = MATRIX_SIZE - scoreToSvg(project.avgImpact);
+                
+                // R: Tamaño de la burbuja (Impacto) - min 5, max 30
+                const r = 5 + (project.avgImpact / 5) * 25; 
+                
+                const circle = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+                circle.setAttribute('cx', cx);
+                circle.setAttribute('cy', cy);
+                circle.setAttribute('r', r);
+                circle.setAttribute('fill', project.quadrantInfo.color);
+                circle.setAttribute('opacity', 0.85);
+                circle.setAttribute('stroke', '#ffffff');
+                circle.setAttribute('stroke-width', 1.5);
+                
+                // Añadir datos para el tooltip (usando title, ya que no tenemos un tooltip complexo)
+                circle.innerHTML = `<title>
+                    ${project.name}
+                    Cuadrante: ${project.quadrant}
+                    Impacto: ${project.avgImpact.toFixed(1)}/5
+                    Esfuerzo: ${project.avgEffort.toFixed(1)}/5
+                    Votos: ${project.participantsCount}
+                </title>`;
+                
+                svg.appendChild(circle);
+            });
+        };
+        
+        const renderLegend = () => {
+            const legendContainer = document.getElementById('chart-legend');
+            legendContainer.innerHTML = Object.values(QUADRANTS).map(q => `
+                <div class="flex items-center text-gray-300">
+                    <span style="color: ${q.color};" class="w-4 h-4 mr-2">${q.iconSvg}</span>
+                    <span style="color: ${q.color};" class="font-medium">${q.label}</span>
+                </div>
+            `).join('');
+        };
+
+        const displayError = (message) => {
+            document.body.innerHTML = `
+                <div class="min-h-screen bg-gray-900 text-white flex items-center justify-center p-8">
+                    <div class="bg-red-900/50 p-6 rounded-lg border border-red-500">
+                        <h1 class="text-xl font-bold mb-2">Error Crítico de la Aplicación</h1>
+                        <p class="text-red-300">${message}</p>
+                        <p class="text-sm mt-4">Verifique la configuración de Firebase y las reglas de seguridad de Firestore.</p>
+                    </div>
+                </div>
+            `;
+        };
+        
+        const renderExportModal = () => {
+            const topRaters = processedProjects.reduce((acc, p) => {
+                Object.values(p.ratings || {}).forEach(r => {
+                    const name = r.userName || 'Usuario Anónimo';
+                    acc[name] = (acc[name] || 0) + 1;
+                });
+                return acc;
+            }, {});
+            
+            const topRatersList = Object.entries(topRaters)
+                .sort(([, countA], [, countB]) => countB - countA)
+                .slice(0, 5);
+
+            const projectsCSV = processedProjects.map(p => 
+                `<p class="truncate">${p.name}, ${p.quadrant}, ${p.avgImpact.toFixed(1)}, ${p.avgEffort.toFixed(1)}, ${p.priorityScore.toFixed(2)}, ${p.participantsCount}</p>`
+            ).join('');
+
+            const ratersHTML = topRatersList.map(([name, count]) => 
+                `<p class="text-sm text-gray-400">${name}: ${count} calificaciones</p>`
+            ).join('');
+            
+            document.getElementById('export-modal-container').innerHTML = `
+                <div id="export-modal" class="fixed inset-0 z-50 flex items-center justify-center bg-gray-900 bg-opacity-90 backdrop-blur-sm">
+                    <div class="bg-gray-800 p-8 rounded-xl shadow-2xl max-w-lg w-full border border-green-600/50">
+                        <div class="flex justify-between items-start mb-4">
+                            <h2 class="text-2xl font-bold text-green-400">Exportar Resultados</h2>
+                            <button onclick="document.getElementById('export-modal-container').innerHTML = ''" class="text-gray-400 hover:text-white">
+                                <!-- Icono X -->
+                                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-6 h-6"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+                            </button>
+                        </div>
+                        <p class="text-gray-300 mb-6">
+                            La exportación en formatos PDF/Excel requiere procesamiento del lado del servidor. Aquí se muestra un resumen de los datos generados.
+                        </p>
+                        <div class="space-y-4">
+                            <div class="bg-gray-700 p-4 rounded-lg">
+                                <h3 class="text-lg font-semibold text-white mb-2">Proyectos (Formato CSV/Excel)</h3>
+                                <div class="h-40 overflow-auto text-sm text-gray-400 font-mono">
+                                    <p class="font-bold text-gray-200">Nombre, Cuadrante, Impacto Promedio, Esfuerzo Promedio, Puntuación de Prioridad, Votos</p>
+                                    ${projectsCSV}
+                                </div>
+                            </div>
+                            <div class="bg-gray-700 p-4 rounded-lg">
+                                <h3 class="text-lg font-semibold text-white mb-2">Participantes Principales</h3>
+                                ${ratersHTML}
+                            </div>
+                        </div>
+                        <button
+                            onclick="document.getElementById('export-modal-container').innerHTML = ''"
+                            class="mt-6 w-full bg-green-600 hover:bg-green-700 text-white font-bold py-3 rounded-lg transition duration-300"
+                        >
+                            Cerrar
+                        </button>
+                    </div>
+                </div>
+            `;
+        };
+
+        // =================================================================
+        // 8. INICIALIZACIÓN
+        // =================================================================
+        
+        const initApp = () => {
+            initializeFirebase();
+            
+            // Listener para el formulario de nuevo proyecto
+            document.getElementById('project-form').addEventListener('submit', (e) => {
+                e.preventDefault();
+                const name = document.getElementById('project-name').value;
+                const description = document.getElementById('project-description').value;
+
+                if (name && description) {
+                    handleCreateProject({
+                        name: name.trim(),
+                        description: description.trim(),
+                        creatorId: currentUserId,
+                        id: Date.now().toString(),
+                        ratings: {}, 
+                    });
+                }
+            });
+            
+            // Listener para el botón de exportación
+            document.getElementById('export-button').addEventListener('click', renderExportModal);
+        };
+
+        // Iniciar la aplicación al cargar el DOM
+        window.addEventListener('load', initApp);
+    </script>
+</body>
+</html>
